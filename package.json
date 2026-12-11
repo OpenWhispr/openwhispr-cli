@@ -1,6 +1,6 @@
 {
   "name": "@openwhispr/cli",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "OpenWhispr unified CLI — operate against the local desktop app or the cloud API from your shell",
   "type": "module",
   "bin": {
@@ -12,6 +12,7 @@
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
     "build": "npm run clean && tsc",
+    "test": "npm run build && node --test",
     "lint": "eslint . && tsc --noEmit",
     "format": "eslint --fix . && prettier --write .",
     "format:check": "eslint . && prettier --check .",

@@ -79,6 +79,8 @@ openwhispr dictionary list | add <word...> | remove <word...>
 openwhispr snippets list | add <trigger> <replacement> | remove <trigger...>
 openwhispr transcribe <file> [--model <id>] [--language <code>] [--prompt <text>]
                              [--format text|json] [--note] [--title <t>] [--folder <name>]
+openwhispr dictation toggle [--mode dictation|voice-agent|translation|meeting] [--format text|json]
+openwhispr dictation start | stop | cancel | status [--format text|json]
 ```
 
 Run `openwhispr <command> --help` for full flags.
@@ -112,6 +114,23 @@ capped at 4 MB, so larger files are split into 4-minute chunks with `ffmpeg`
 (must be on your `PATH`), uploaded one at a time, and the transcripts joined.
 Cloud minutes are limited to 600 per month per account. The audio is uploaded;
 the file's path on your machine is not.
+
+### Live dictation control
+
+`openwhispr dictation` controls the running desktop app's live recording and
+shortcut modes over the local loopback bridge (local-only; cannot be used with
+`--remote`). Use it to bind global shortcuts in Wayland compositors (GNOME, KDE,
+Sway, Hyprland), drive status-bar indicators, or trigger dictation from scripts:
+
+```sh
+openwhispr dictation toggle                        # start or stop dictation
+openwhispr dictation toggle --mode voice-agent     # toggle voice-agent, translation, or meeting
+openwhispr dictation start                         # start recording
+openwhispr dictation stop                          # stop recording and transcribe
+openwhispr dictation cancel                        # cancel recording without transcribing
+openwhispr dictation status                        # Dictation: idle (or JSON when piped)
+openwhispr dictation status --format json          # { "state": "idle", "recording": false }
+```
 
 ### Enhanced notes
 

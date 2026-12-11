@@ -9,11 +9,16 @@ import type {
   Backend,
   CreateFolderParams,
   CreateNoteParams,
+  DictationAction,
+  DictationControlResult,
+  DictationStatus,
   DictionaryEntry,
   Folder,
   ListNotesParams,
   ListTranscriptionsParams,
+  ModeToggleResult,
   Note,
+  ShortcutMode,
   Snippet,
   TranscribeParams,
   TranscribeResult,
@@ -25,6 +30,8 @@ import { unwrapV1, unwrapV1List } from "./v1-envelope.js";
 const MAX_UPLOAD_BYTES = 4_000_000;
 const CHUNK_SECONDS = 240;
 const TRANSCRIBE_TIMEOUT_MS = 5 * 60_000;
+export const DICTATION_LOCAL_ONLY_ERROR =
+  "Dictation control is only supported against the local desktop app (cannot be used with --remote).";
 
 const AUDIO_TYPES: Record<string, string> = {
   ".wav": "audio/wav",
@@ -176,6 +183,18 @@ export class RemoteBackend implements Backend {
     throw userError(
       "Audio deletion is only supported with the local backend (the cloud API doesn't store audio)."
     );
+  }
+
+  async getDictationStatus(): Promise<DictationStatus> {
+    throw userError(DICTATION_LOCAL_ONLY_ERROR);
+  }
+
+  async controlDictation(_action: DictationAction): Promise<DictationControlResult> {
+    throw userError(DICTATION_LOCAL_ONLY_ERROR);
+  }
+
+  async toggleMode(_mode: ShortcutMode): Promise<ModeToggleResult> {
+    throw userError(DICTATION_LOCAL_ONLY_ERROR);
   }
 
   async listDictionary(): Promise<DictionaryEntry[]> {
