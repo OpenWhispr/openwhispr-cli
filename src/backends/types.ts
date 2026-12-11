@@ -92,6 +92,27 @@ export interface LocalTranscribeModel {
   default: boolean;
 }
 
+export type DictationState = "idle" | "preparing" | "recording" | "processing";
+
+export type DictationAction = "toggle" | "start" | "stop" | "cancel";
+
+export type ShortcutMode = "voice-agent" | "translation" | "meeting";
+
+export interface DictationStatus {
+  state: DictationState;
+  recording: boolean;
+}
+
+export interface DictationControlResult {
+  action: DictationAction;
+  state: DictationState;
+}
+
+export interface ModeToggleResult {
+  action: "toggle";
+  target: ShortcutMode;
+}
+
 export interface Backend {
   readonly kind: BackendKind;
   readonly description: string;
@@ -121,4 +142,8 @@ export interface Backend {
   removeSnippets(triggers: string[]): Promise<number>;
 
   transcribe(params: TranscribeParams): Promise<TranscribeResult>;
+
+  getDictationStatus(): Promise<DictationStatus>;
+  controlDictation(action: DictationAction): Promise<DictationControlResult>;
+  toggleMode(mode: ShortcutMode): Promise<ModeToggleResult>;
 }

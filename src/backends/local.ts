@@ -7,12 +7,17 @@ import type {
   Backend,
   CreateFolderParams,
   CreateNoteParams,
+  DictationAction,
+  DictationControlResult,
+  DictationStatus,
   DictionaryEntry,
   Folder,
   ListNotesParams,
   ListTranscriptionsParams,
   LocalTranscribeModel,
+  ModeToggleResult,
   Note,
+  ShortcutMode,
   Snippet,
   TranscribeParams,
   TranscribeResult,
@@ -249,6 +254,24 @@ export class LocalBackend implements Backend {
   async listTranscribeModels(): Promise<LocalTranscribeModel[]> {
     return unwrapV1List<LocalTranscribeModel>(
       await this.http.request({ method: "GET", path: "/v1/transcribe/models" })
+    );
+  }
+
+  async getDictationStatus(): Promise<DictationStatus> {
+    return unwrapV1<DictationStatus>(
+      await this.http.request({ method: "GET", path: "/v1/dictation/status" })
+    );
+  }
+
+  async controlDictation(action: DictationAction): Promise<DictationControlResult> {
+    return unwrapV1<DictationControlResult>(
+      await this.http.request({ method: "POST", path: `/v1/dictation/${action}` })
+    );
+  }
+
+  async toggleMode(mode: ShortcutMode): Promise<ModeToggleResult> {
+    return unwrapV1<ModeToggleResult>(
+      await this.http.request({ method: "POST", path: `/v1/${mode}/toggle` })
     );
   }
 }

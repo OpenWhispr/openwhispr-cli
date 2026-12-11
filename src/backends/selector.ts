@@ -1,12 +1,24 @@
 import { readBridgeFile, readConfig, type BackendMode, type CliConfig } from "../lib/config.js";
 import { backendUnreachable, userError } from "../lib/errors.js";
 import { LocalBackend } from "./local.js";
-import { RemoteBackend } from "./remote.js";
+import { DICTATION_LOCAL_ONLY_ERROR, RemoteBackend } from "./remote.js";
 import type { Backend } from "./types.js";
 
 export interface SelectorOptions {
   local?: boolean;
   remote?: boolean;
+  localOnly?: boolean;
+}
+
+function resolveEnvMode(): BackendMode | undefined {
+  const envMode = process.env.OPENWHISPR_BACKEND;
+  if (envMode === "auto" || envMode === "local" || envMode === "remote") return envMode;
+  if (envMode !== undefined && envMode !== "") {
+    throw userError(
+      `Invalid OPENWHISPR_BACKEND value: ${envMode}. Expected auto, local, or remote.`
+    );
+  }
+  return undefined;
 }
 
 function resolveMode(opts: SelectorOptions, config: CliConfig): BackendMode {
@@ -15,27 +27,20 @@ function resolveMode(opts: SelectorOptions, config: CliConfig): BackendMode {
   }
   if (opts.local) return "local";
   if (opts.remote) return "remote";
-
-  const envMode = process.env.OPENWHISPR_BACKEND;
-  if (envMode === "auto" || envMode === "local" || envMode === "remote") return envMode;
-  if (envMode !== undefined && envMode !== "") {
-    throw userError(
-      `Invalid OPENWHISPR_BACKEND value: ${envMode}. Expected auto, local, or remote.`
-    );
-  }
-
-  return config.backend;
+  return resolveEnvMode() ?? config.backend;
 }
 
 function resolveApiBase(config: CliConfig): string {
   return process.env.OPENWHISPR_API_BASE || config.apiBase;
 }
 
-async function buildLocal(): Promise<LocalBackend> {
+async function buildLocal(localOnly = false): Promise<LocalBackend> {
   const bridge = await readBridgeFile();
   if (!bridge) {
     throw backendUnreachable(
-      "Desktop app bridge not found. Start OpenWhispr or use --remote / `openwhispr auth login`."
+      localOnly
+        ? "Desktop app bridge not found. Start the OpenWhispr desktop app."
+        : "Desktop app bridge not found. Start OpenWhispr or use --remote / `openwhispr auth login`."
     );
   }
   return new LocalBackend(bridge);
@@ -48,6 +53,13 @@ function buildRemote(config: CliConfig): RemoteBackend {
 export async function selectBackend(opts: SelectorOptions = {}): Promise<Backend> {
   const config = await readConfig();
   const mode = resolveMode(opts, config);
+
+  if (opts.localOnly) {
+    if (mode === "remote") {
+      throw userError(DICTATION_LOCAL_ONLY_ERROR);
+    }
+    return buildLocal(true);
+  }
 
   if (mode === "local") return buildLocal();
   if (mode === "remote") return buildRemote(config);

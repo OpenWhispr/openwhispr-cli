@@ -3,9 +3,17 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { userError } from "./errors.js";
 
-const CONFIG_DIR = join(homedir(), ".openwhispr");
-const CONFIG_PATH = join(CONFIG_DIR, "cli-config.json");
-const BRIDGE_PATH = join(CONFIG_DIR, "cli-bridge.json");
+function configDir(): string {
+  return join(homedir(), ".openwhispr");
+}
+
+function configPath(): string {
+  return join(configDir(), "cli-config.json");
+}
+
+function bridgePath(): string {
+  return join(configDir(), "cli-bridge.json");
+}
 
 const DEFAULT_API_BASE = "https://api.openwhispr.com";
 
@@ -46,33 +54,36 @@ function parseConfig(raw: unknown): CliConfig {
 }
 
 export async function readConfig(): Promise<CliConfig> {
+  const path = configPath();
   try {
-    const text = await fs.readFile(CONFIG_PATH, "utf8");
+    const text = await fs.readFile(path, "utf8");
     return parseConfig(JSON.parse(text));
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") {
       return { ...DEFAULT_CONFIG };
     }
     if (err instanceof SyntaxError) {
-      throw userError(`Failed to parse ${CONFIG_PATH}: ${err.message}`);
+      throw userError(`Failed to parse ${path}: ${err.message}`);
     }
     throw err;
   }
 }
 
 export async function writeConfig(config: CliConfig): Promise<void> {
-  await fs.mkdir(CONFIG_DIR, { recursive: true });
-  const tmpPath = `${CONFIG_PATH}.tmp`;
+  const dir = configDir();
+  const path = configPath();
+  await fs.mkdir(dir, { recursive: true });
+  const tmpPath = `${path}.tmp`;
   await fs.writeFile(tmpPath, JSON.stringify(config, null, 2), { mode: 0o600 });
-  await fs.rename(tmpPath, CONFIG_PATH);
+  await fs.rename(tmpPath, path);
   if (process.platform !== "win32") {
-    await fs.chmod(CONFIG_PATH, 0o600);
+    await fs.chmod(path, 0o600);
   }
 }
 
 export async function readBridgeFile(): Promise<BridgeFile | null> {
   try {
-    const text = await fs.readFile(BRIDGE_PATH, "utf8");
+    const text = await fs.readFile(bridgePath(), "utf8");
     const parsed: unknown = JSON.parse(text);
     if (parsed === null || typeof parsed !== "object") return null;
     const obj = parsed as Record<string, unknown>;
