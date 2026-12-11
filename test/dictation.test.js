@@ -398,6 +398,24 @@ describe("openwhispr dictation commands", () => {
       () => runInProcess(["dictation", "toggle"]),
       (err) => err instanceof CliError && err.exitCode === ExitCode.BackendUnreachable
     );
+
+    // Older desktop bridge (<=1.12.6) without /v1/dictation/* returns 404 -> actionable upgrade message.
+    const legacyBridge = await startMockBridge(() => ({
+      status: 404,
+      body: { error: { code: "not_found", message: "Not found" } },
+    }));
+    try {
+      await writeBridge(homeDir, legacyBridge.port);
+      await assert.rejects(
+        () => runInProcess(["dictation", "toggle"]),
+        (err) =>
+          err instanceof CliError &&
+          err.exitCode === ExitCode.UserError &&
+          /newer version of the OpenWhispr desktop app/.test(err.message)
+      );
+    } finally {
+      await legacyBridge.close();
+    }
   });
 
   it("verifies real CLI process exit codes 0, 1, and 2", async () => {

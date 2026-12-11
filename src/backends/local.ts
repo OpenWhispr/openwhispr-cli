@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import type { BridgeFile } from "../lib/config.js";
-import { userError } from "../lib/errors.js";
-import { HttpClient } from "../lib/http.js";
+import { CliError, ExitCode, userError } from "../lib/errors.js";
+import { HttpClient, type HttpMethod } from "../lib/http.js";
 import type {
   AddSnippetParams,
   Backend,
@@ -27,6 +27,8 @@ import type {
 import { unwrapV1, unwrapV1List } from "./v1-envelope.js";
 
 const TRANSCRIBE_TIMEOUT_MS = 30 * 60_000;
+const DICTATION_DESKTOP_UPGRADE_ERROR =
+  "Dictation control requires a newer version of the OpenWhispr desktop app. Update OpenWhispr and try again.";
 
 interface LocalTranscribeResponse {
   text: string;
@@ -258,20 +260,25 @@ export class LocalBackend implements Backend {
   }
 
   async getDictationStatus(): Promise<DictationStatus> {
-    return unwrapV1<DictationStatus>(
-      await this.http.request({ method: "GET", path: "/v1/dictation/status" })
-    );
+    return this.requestDictationRoute<DictationStatus>("GET", "/v1/dictation/status");
   }
 
   async controlDictation(action: DictationAction): Promise<DictationControlResult> {
-    return unwrapV1<DictationControlResult>(
-      await this.http.request({ method: "POST", path: `/v1/dictation/${action}` })
-    );
+    return this.requestDictationRoute<DictationControlResult>("POST", `/v1/dictation/${action}`);
   }
 
   async toggleMode(mode: ShortcutMode): Promise<ModeToggleResult> {
-    return unwrapV1<ModeToggleResult>(
-      await this.http.request({ method: "POST", path: `/v1/${mode}/toggle` })
-    );
+    return this.requestDictationRoute<ModeToggleResult>("POST", `/v1/${mode}/toggle`);
+  }
+
+  private async requestDictationRoute<T>(method: HttpMethod, path: string): Promise<T> {
+    try {
+      return unwrapV1<T>(await this.http.request({ method, path }));
+    } catch (err) {
+      if (err instanceof CliError && err.exitCode === ExitCode.NotFound) {
+        throw userError(DICTATION_DESKTOP_UPGRADE_ERROR);
+      }
+      throw err;
+    }
   }
 }
